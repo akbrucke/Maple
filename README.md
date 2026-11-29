@@ -97,10 +97,14 @@ The finished VST3 bundle will be located in `build\Maple_artefacts\Release\VST3\
 Copy `Maple.vst3` into your system VST3 folder so your DAW can detect it.  
 On Linux, this would be: `~/.vst3`  
 
-## Changelog
-MAPLE V1.10 (November 22, 2026)
--Updated font rendering in preparation for cross-platform support
+## Changelog  
+MAPLE v1.1.5 (November 29, 2026)  
+-Updated internal gain staging for more appropriate saturation levels in mastering  
+-Added a preset manager  
+-Minor graphical bug fixes  
 
-MAPLE V1.00 (November 18th, 2026)
--Released
+MAPLE V1.10 (November 22, 2026)  
+-Updated font rendering in preparation for cross-platform support  
 
+MAPLE V1.00 (November 18th, 2026)  
+-Released  
