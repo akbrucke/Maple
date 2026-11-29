@@ -412,9 +412,11 @@ void MapleAudioProcessorEditor::paint (juce::Graphics& g)
     g.fillAll (MaplePalette::bgBark);
 
     auto header = getLocalBounds().reduced (14).removeFromTop (28);
+    header.removeFromLeft (6); // <-- Scoots both logo and subtitle right by 6 px
+
     g.setColour (MaplePalette::mapleScarlet);
     g.setFont (MapleLookAndFeel::getGaramondFont (24.0f, false));
-    g.drawText ("MAPLE", header.removeFromLeft (82), juce::Justification::centredLeft);
+    g.drawText ("MAPLE", header.removeFromLeft (92), juce::Justification::centredLeft);
 
     g.setColour (MaplePalette::textMuted);
     g.setFont (MapleLookAndFeel::getInterFont (11.0f, false));
@@ -451,14 +453,22 @@ void MapleAudioProcessorEditor::drawSignalFlowNodes (juce::Graphics& g, juce::Re
         nodeBounds[static_cast<size_t> (i)] = pill;
 
         const bool selected = (i == activePos);
-        g.setColour (selected ? MaplePalette::mapleCrimson.withAlpha (0.28f) : MaplePalette::bgBark);
+
+        // Opaque base fill masks the connector line behind the pill
+        g.setColour (MaplePalette::bgBark);
         g.fillRoundedRectangle (pill.toFloat(), 5.0f);
+
+        if (selected)
+        {
+            g.setColour (MaplePalette::mapleCrimson.withAlpha (0.28f));
+            g.fillRoundedRectangle (pill.toFloat(), 5.0f);
+        }
 
         g.setColour (selected ? MaplePalette::mapleScarlet : MaplePalette::borderBark.brighter (0.2f));
         g.drawRoundedRectangle (pill.toFloat(), 5.0f, selected ? 1.4f : 1.0f);
 
         g.setColour (selected ? MaplePalette::textIvory : MaplePalette::textMuted);
-        g.setFont (MapleLookAndFeel::getInterFont (9.5f, selected));;
+        g.setFont (MapleLookAndFeel::getInterFont (9.5f, selected));
         g.drawText (labels[i], pill, juce::Justification::centred);
     }
 }

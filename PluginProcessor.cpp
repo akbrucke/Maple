@@ -20,10 +20,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout MapleAudioProcessor::createP
     const juce::StringArray eqPositions { "Pre-Stage 1", "Post-Stage 1", "Post-Stage 2", "Post-Stage 3" };
     const juce::StringArray osChoices { "2x", "4x", "8x" };
 
-    // Input Trim: -4.0 dB default
+    // Input Trim: 0.0 dB default (internal -12 dB mastering calibration sits under the hood)
     params.push_back (std::make_unique<juce::AudioParameterFloat> (
         juce::ParameterID { "inTrim", 1 }, "Input Trim",
-        juce::NormalisableRange<float> (-18.0f, 18.0f, 0.1f), -4.0f, "dB"));
+        juce::NormalisableRange<float> (-18.0f, 18.0f, 0.1f), 0.0f, "dB"));
 
     // Stage 1: 73 Class-A (index 1) @ 25%
     params.push_back (std::make_unique<juce::AudioParameterChoice> (
@@ -74,10 +74,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout MapleAudioProcessor::createP
     params.push_back (std::make_unique<juce::AudioParameterChoice> (
         juce::ParameterID { "oversampling", 1 }, "Oversampling", osChoices, 1));
 
-    // Output Trim: +4.0 dB default
+    // Output Trim: 0.0 dB default (internal +12 dB compensation sits under the hood)
     params.push_back (std::make_unique<juce::AudioParameterFloat> (
         juce::ParameterID { "outTrim", 1 }, "Output Trim",
-        juce::NormalisableRange<float> (-18.0f, 18.0f, 0.1f), 4.0f, "dB"));
+        juce::NormalisableRange<float> (-18.0f, 18.0f, 0.1f), 0.0f, "dB"));
 
     // Mix: 100% default
     params.push_back (std::make_unique<juce::AudioParameterFloat> (
@@ -380,6 +380,9 @@ void MapleAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
             sR = highShelfR.processSample (lowShelfR.processSample (sR));
     };
 
+    constexpr float calPadIn   = 0.25118864f; // -12.0 dB internal headroom calibration
+    constexpr float calCompOut = 3.98107171f; // +12.0 dB internal makeup compensation
+
     for (int i = 0; i < osSamples; ++i)
     {
         const float curInGain  = inGainSmoothed.getNextValue();
@@ -392,8 +395,8 @@ void MapleAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
         const float dryL = chL[i];
         const float dryR = chR[i];
 
-        float wetL = dryL * curInGain;
-        float wetR = dryR * curInGain;
+        float wetL = dryL * curInGain * calPadIn;
+        float wetR = dryR * curInGain * calPadIn;
 
         if (eqPos == 0)
             applyEqSample (wetL, wetR);
@@ -419,8 +422,8 @@ void MapleAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
         if (eqPos == 3)
             applyEqSample (wetL, wetR);
 
-        wetL *= curOutGain;
-        wetR *= curOutGain;
+        wetL *= calCompOut * curOutGain;
+        wetR *= calCompOut * curOutGain;
 
         chL[i] = dryL + curMix * (wetL - dryL);
         if (numChannels > 1)
