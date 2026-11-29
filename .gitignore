@@ -46,6 +46,7 @@
 [Bb]uild-*/
 cmake-build-*/
 out/
+installer_out/
 
 # CMake generated files
 CMakeFiles/

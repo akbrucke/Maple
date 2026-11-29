@@ -26,6 +26,13 @@ public:
 
     void drawToggleButton (juce::Graphics& g, juce::ToggleButton& button,
                            bool shouldDrawButtonAsHighlighted, bool shouldDrawButtonAsDown) override;
+
+    void drawButtonBackground (juce::Graphics& g, juce::Button& button,
+                               const juce::Colour& backgroundColour,
+                               bool shouldDrawButtonAsHighlighted, bool shouldDrawButtonAsDown) override;
+    juce::Font getTextButtonFont (juce::TextButton&, int buttonHeight) override;
+    juce::Font getPopupMenuFont() override;
+    juce::Font getAlertWindowMessageFont() override;
 };
 
 class MapleKnob : public juce::Component
@@ -125,6 +132,12 @@ private:
     MapleKnob outTrimKnob;
     MapleKnob mixKnob;
 
+    // Header Preset Bar
+    juce::TextButton prevPresetBtn { "<" };
+    juce::ComboBox   presetSelector;
+    juce::TextButton nextPresetBtn { ">" };
+    juce::TextButton savePresetBtn { "SAVE" };
+
     juce::ToggleButton drive2xBtn { "2X DRIVE" };
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> drive2xAttachment;
 
@@ -142,6 +155,8 @@ private:
     juce::Rectangle<int> meterArea;
 
     void timerCallback() override;
+    void refreshPresetSelector();
+    void promptSavePreset();
     void handleShiftDriveLink (int sourceStageIdx, double delta, bool isStart);
     float getTotalDriveNormalized() const;
     void drawSignalFlowNodes (juce::Graphics& g, juce::Rectangle<int> area);

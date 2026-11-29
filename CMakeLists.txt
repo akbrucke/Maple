@@ -36,6 +36,7 @@ juce_add_binary_data(PluginAssets
 )
 
 target_sources(Maple PRIVATE
+    PresetManager.h
     PluginProcessor.h
     PluginProcessor.cpp
     PluginEditor.h

@@ -42,10 +42,11 @@ juce::Font MapleLookAndFeel::getInterFont (float height, bool isBold)
 
 MapleLookAndFeel::MapleLookAndFeel()
 {
-    setColour (juce::Label::textColourId, MaplePalette::textIvory);
-    setColour (juce::TextEditor::backgroundColourId, MaplePalette::bgBark);
-    setColour (juce::TextEditor::textColourId, MaplePalette::textIvory);
-    setColour (juce::TextEditor::outlineColourId, MaplePalette::mapleCrimson);
+    setColour (juce::TextButton::textColourOffId, MaplePalette::textIvory);
+    setColour (juce::TextButton::textColourOnId, MaplePalette::textIvory);
+    setColour (juce::AlertWindow::backgroundColourId, MaplePalette::panelBark);
+    setColour (juce::AlertWindow::textColourId, MaplePalette::textIvory);
+    setColour (juce::AlertWindow::outlineColourId, MaplePalette::mapleCrimson);
     setColour (juce::PopupMenu::backgroundColourId, MaplePalette::panelBark);
     setColour (juce::PopupMenu::textColourId, MaplePalette::textIvory);
     setColour (juce::PopupMenu::highlightedBackgroundColourId, MaplePalette::mapleCrimson.withAlpha (0.35f));
@@ -135,6 +136,34 @@ void MapleLookAndFeel::drawToggleButton (juce::Graphics& g, juce::ToggleButton& 
     g.drawText (button.getButtonText(), bounds, juce::Justification::centred);
 }
 
+void MapleLookAndFeel::drawButtonBackground (juce::Graphics& g, juce::Button& button,
+                                             const juce::Colour&,
+                                             bool shouldDrawButtonAsHighlighted, bool shouldDrawButtonAsDown)
+{
+    auto bounds = button.getLocalBounds().toFloat().reduced (0.5f);
+    g.setColour (shouldDrawButtonAsDown ? MaplePalette::mapleCrimson.withAlpha (0.28f)
+                                        : (shouldDrawButtonAsHighlighted ? MaplePalette::panelBark.brighter (0.12f)
+                                                                         : MaplePalette::bgBark));
+    g.fillRoundedRectangle (bounds, 5.0f);
+
+    g.setColour (shouldDrawButtonAsHighlighted ? MaplePalette::mapleScarlet : MaplePalette::borderBark.brighter (0.2f));
+    g.drawRoundedRectangle (bounds, 5.0f, 1.1f);
+}
+
+juce::Font MapleLookAndFeel::getTextButtonFont (juce::TextButton&, int)
+{
+    return getInterFont (10.5f, true);
+}
+
+juce::Font MapleLookAndFeel::getPopupMenuFont()
+{
+    return getInterFont (12.0f, false);
+}
+
+juce::Font MapleLookAndFeel::getAlertWindowMessageFont()
+{
+    return getInterFont (12.0f, false);
+}
 //==============================================================================
 MapleKnob::MapleKnob (juce::AudioProcessorValueTreeState& apvts,
                       const juce::String& paramID,
@@ -279,6 +308,32 @@ MapleAudioProcessorEditor::MapleAudioProcessorEditor (MapleAudioProcessor& p)
         addAndMakeVisible (k);
     }
 
+    prevPresetBtn.onClick = [this]
+    {
+        audioProcessor.presetManager.loadPreviousPreset();
+        refreshPresetSelector();
+    };
+    nextPresetBtn.onClick = [this]
+    {
+        audioProcessor.presetManager.loadNextPreset();
+        refreshPresetSelector();
+    };
+    savePresetBtn.onClick = [this] { promptSavePreset(); };
+
+    presetSelector.setTextWhenNothingSelected ("Init / Custom");
+    presetSelector.onChange = [this]
+    {
+        const int selectedId = presetSelector.getSelectedId();
+        if (selectedId > 0)
+            audioProcessor.presetManager.loadPreset (selectedId - 1);
+    };
+
+    addAndMakeVisible (prevPresetBtn);
+    addAndMakeVisible (presetSelector);
+    addAndMakeVisible (nextPresetBtn);
+    addAndMakeVisible (savePresetBtn);
+    refreshPresetSelector();
+
     drive2xAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (
         p.apvts, "drive2x", drive2xBtn);
     addAndMakeVisible (drive2xBtn);
@@ -299,6 +354,44 @@ MapleAudioProcessorEditor::~MapleAudioProcessorEditor()
 {
     stopTimer();
     setLookAndFeel (nullptr);
+}
+
+void MapleAudioProcessorEditor::refreshPresetSelector()
+{
+    audioProcessor.presetManager.refreshPresetList();
+    presetSelector.clear (juce::dontSendNotification);
+
+    const int numPresets = audioProcessor.presetManager.getNumPresets();
+    for (int i = 0; i < numPresets; ++i)
+        presetSelector.addItem (audioProcessor.presetManager.getPresetName (i), i + 1);
+
+    const int curIdx = audioProcessor.presetManager.getCurrentPresetIndex();
+    if (curIdx >= 0 && curIdx < numPresets)
+        presetSelector.setSelectedId (curIdx + 1, juce::dontSendNotification);
+    else
+        presetSelector.setText ("Init / Custom", juce::dontSendNotification);
+}
+
+void MapleAudioProcessorEditor::promptSavePreset()
+{
+    auto* window = new juce::AlertWindow ("Save Preset",
+                                          "Enter a name for this Maple preset:",
+                                          juce::MessageBoxIconType::NoIcon);
+    window->setLookAndFeel (&mapleLnf);
+    window->addTextEditor ("presetName", audioProcessor.presetManager.getCurrentPresetName(), "Preset Name:");
+    window->addButton ("Save", 1, juce::KeyPress (juce::KeyPress::returnKey));
+    window->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+
+    window->enterModalState (true, juce::ModalCallbackFunction::create ([this, window] (int result)
+    {
+        if (result == 1)
+        {
+            const auto name = window->getTextEditorContents ("presetName");
+            audioProcessor.presetManager.savePreset (name);
+            refreshPresetSelector();
+        }
+        window->setLookAndFeel (nullptr);
+    }), true);
 }
 
 void MapleAudioProcessorEditor::handleShiftDriveLink (int sourceStageIdx, double delta, bool isStart)
@@ -373,6 +466,17 @@ void MapleAudioProcessorEditor::resized()
     osSelector.setBounds (header.removeFromRight (82).reduced (0, 2));
     header.removeFromRight (8);
     drive2xBtn.setBounds (header.removeFromRight (76).reduced (0, 2));
+    header.removeFromRight (12);
+
+    // Compact Preset Strip in Header
+    savePresetBtn.setBounds  (header.removeFromRight (46).reduced (0, 2));
+    header.removeFromRight (4);
+    nextPresetBtn.setBounds  (header.removeFromRight (24).reduced (0, 2));
+    header.removeFromRight (4);
+    presetSelector.setBounds (header.removeFromRight (168).reduced (0, 2));
+    header.removeFromRight (4);
+    prevPresetBtn.setBounds  (header.removeFromRight (24).reduced (0, 2));
+
     bounds.removeFromTop (8);
 
     auto bottomDock = bounds.removeFromBottom (164);
@@ -409,19 +513,21 @@ void MapleAudioProcessorEditor::resized()
 
 void MapleAudioProcessorEditor::paint (juce::Graphics& g)
 {
-    g.fillAll (MaplePalette::bgBark);
-
     auto header = getLocalBounds().reduced (14).removeFromTop (28);
-    header.removeFromLeft (6); // <-- Scoots both logo and subtitle right by 6 px
+    header.removeFromLeft (6);
 
     g.setColour (MaplePalette::mapleScarlet);
     g.setFont (MapleLookAndFeel::getGaramondFont (24.0f, false));
     g.drawText ("MAPLE", header.removeFromLeft (92), juce::Justification::centredLeft);
 
-    g.setColour (MaplePalette::textMuted);
-    g.setFont (MapleLookAndFeel::getInterFont (11.0f, false));
-    g.drawText ("HARMONIC MASTERING CONSOLE  |  SHIFT-DRAG LINKS STAGE DRIVES",
-                header, juce::Justification::centredLeft);
+    // Leave room on the right for the preset bar + 2X DRIVE + OS selector (~450px total)
+    auto subtitleArea = header.withTrimmedRight (455);
+    if (subtitleArea.getWidth() > 40)
+    {
+        g.setColour (MaplePalette::textMuted);
+        g.setFont (MapleLookAndFeel::getInterFont (11.0f, false));
+        g.drawText ("HARMONIC MASTERING CONSOLE", subtitleArea, juce::Justification::centredLeft, true);
+    }
 
     auto bottomDock = getLocalBounds().reduced (14).removeFromBottom (164);
     bottomDock.removeFromLeft (static_cast<int> (bottomDock.getWidth() * 0.48f) + 10);

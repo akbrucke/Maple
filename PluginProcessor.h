@@ -2,6 +2,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_dsp/juce_dsp.h>
+#include "PresetManager.h"
 #include <array>
 #include <atomic>
 
@@ -10,6 +11,10 @@ class MapleAudioProcessor : public juce::AudioProcessor
 public:
     MapleAudioProcessor();
     ~MapleAudioProcessor() override = default;
+
+    static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
+    juce::AudioProcessorValueTreeState apvts;
+    PresetManager presetManager { apvts };
 
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override;
@@ -33,9 +38,6 @@ public:
 
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
-
-    static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
-    juce::AudioProcessorValueTreeState apvts;
 
     // Lock-free telemetry for UI meters
     std::atomic<float> meterInDb  { -100.0f };
