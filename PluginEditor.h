@@ -150,6 +150,8 @@ private:
     float smoothOutDb  = -60.0f;
 
     std::array<float, 3> shiftBaseDrives { 0.0f, 0.0f, 0.0f };
+    float shiftBaseInTrim  = 0.0f;
+    float shiftBaseOutTrim = 0.0f;
 
     juce::Rectangle<int> eqCurveArea;
     juce::Rectangle<int> meterArea;
@@ -158,6 +160,7 @@ private:
     void refreshPresetSelector();
     void promptSavePreset();
     void handleShiftDriveLink (int sourceStageIdx, double delta, bool isStart);
+    void handleShiftTrimLink (bool isInTrimSource, double delta, bool isStart);
     float getTotalDriveNormalized() const;
     void drawSignalFlowNodes (juce::Graphics& g, juce::Rectangle<int> area);
     void drawEqCurve (juce::Graphics& g, juce::Rectangle<int> bounds);

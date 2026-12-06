@@ -153,6 +153,9 @@ bool MapleAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) co
 void MapleAudioProcessor::updateBaxandallFilters (double osRate, float lowFreq, float lowGainDb, float highFreq, float highGainDb)
 {
     constexpr float baxQ = 0.55f;
+    const float maxNyquist = static_cast<float> (osRate) * 0.45f;
+    lowFreq  = juce::jmin (lowFreq,  maxNyquist);
+    highFreq = juce::jmin (highFreq, maxNyquist);
 
     if (std::abs (osRate - lastFilterRate) > 1.0
         || std::abs (lowFreq - lastLowFreq) > 0.1f
@@ -293,6 +296,11 @@ float MapleAudioProcessor::processTopologySample (float x, int type, float drive
     dcIn  = shaped;
     dcOut = cleanOut;
 
+    if (! std::isfinite (cleanOut))
+    {
+        st.reset();
+        return 0.0f;
+    }
     return cleanOut;
 }
 
@@ -304,6 +312,18 @@ void MapleAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     const int numSamples  = buffer.getNumSamples();
     if (numChannels == 0 || numSamples == 0)
         return;
+
+    for (int ch = 0; ch < numChannels; ++ch)
+    {
+        auto* ptr = buffer.getWritePointer (ch);
+        for (int i = 0; i < numSamples; ++i)
+        {
+            if (! std::isfinite (ptr[i]))
+                ptr[i] = 0.0f;
+            else
+                ptr[i] = juce::jlimit (-16.0f, 16.0f, ptr[i]); // +24 dBFS ceiling prevents float32 Inf overflow
+        }
+    }
 
     const int requestedOs = juce::jlimit (0, 2, static_cast<int> (apvts.getRawParameterValue ("oversampling")->load()));
     if (requestedOs != currentOsIndex)

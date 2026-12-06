@@ -3,17 +3,17 @@
 
 namespace MaplePalette
 {
-    const juce::Colour bgBark        = juce::Colour::fromString ("FF131011");
-    const juce::Colour panelBark     = juce::Colour::fromString ("FF1B1618");
-    const juce::Colour borderBark    = juce::Colour::fromString ("FF302629");
-    const juce::Colour gridLine      = juce::Colour::fromString ("FF261E21");
-    const juce::Colour textIvory     = juce::Colour::fromString ("FFF3ECE8");
-    const juce::Colour textMuted     = juce::Colour::fromString ("FFA39195");
-    const juce::Colour mapleCrimson  = juce::Colour::fromString ("FFE11D48");
-    const juce::Colour mapleScarlet  = juce::Colour::fromString ("FFFB7185");
-    const juce::Colour mapleAmber    = juce::Colour::fromString ("FFF59E0B");
-    const juce::Colour mapleVermil   = juce::Colour::fromString ("FFEA580C");
-    const juce::Colour mapleMoss     = juce::Colour::fromString ("FF34D399");
+    inline const juce::Colour bgBark        { 0xff131011 };
+    inline const juce::Colour panelBark     { 0xff1b1618 };
+    inline const juce::Colour borderBark    { 0xff302629 };
+    inline const juce::Colour gridLine      { 0xff261e21 };
+    inline const juce::Colour textIvory     { 0xfff3ece8 };
+    inline const juce::Colour textMuted     { 0xffa39195 };
+    inline const juce::Colour mapleCrimson  { 0xffe11d48 };
+    inline const juce::Colour mapleScarlet  { 0xfffb7185 };
+    inline const juce::Colour mapleAmber    { 0xfff59e0b };
+    inline const juce::Colour mapleVermil   { 0xffea580c };
+    inline const juce::Colour mapleMoss     { 0xff34d399 };
 }
 
 juce::Font MapleLookAndFeel::getGaramondFont (float height, bool isBold)
@@ -301,6 +301,8 @@ MapleAudioProcessorEditor::MapleAudioProcessorEditor (MapleAudioProcessor& p)
     stage1Card.driveKnob.onShiftDrag = [this] (double d, bool s) { handleShiftDriveLink (0, d, s); };
     stage2Card.driveKnob.onShiftDrag = [this] (double d, bool s) { handleShiftDriveLink (1, d, s); };
     stage3Card.driveKnob.onShiftDrag = [this] (double d, bool s) { handleShiftDriveLink (2, d, s); };
+    inTrimKnob.onShiftDrag  = [this] (double d, bool s) { handleShiftTrimLink (true,  d, s); };
+    outTrimKnob.onShiftDrag = [this] (double d, bool s) { handleShiftTrimLink (false, d, s); };
 
     for (auto* k : { &lowFreqKnob, &lowGainKnob, &highFreqKnob, &highGainKnob,
                      &inTrimKnob, &outTrimKnob, &mixKnob })
@@ -345,6 +347,7 @@ MapleAudioProcessorEditor::MapleAudioProcessorEditor (MapleAudioProcessor& p)
 
     setResizable (true, true);
     setResizeLimits (820, 480, 1440, 860);
+    setOpaque (true);
     setSize (940, 540);
 
     startTimerHz (60);
@@ -416,6 +419,30 @@ void MapleAudioProcessorEditor::handleShiftDriveLink (int sourceStageIdx, double
             param->setValueNotifyingHost (param->convertTo0to1 (target));
         }
     }
+}
+
+void MapleAudioProcessorEditor::handleShiftTrimLink (bool isInTrimSource, double delta, bool isStart)
+{
+    if (isStart)
+    {
+        shiftBaseInTrim  = audioProcessor.apvts.getRawParameterValue ("inTrim")->load();
+        shiftBaseOutTrim = audioProcessor.apvts.getRawParameterValue ("outTrim")->load();
+        return;
+    }
+
+    // Clamp delta so neither inTrim (+delta) nor outTrim (-delta) exceeds [-18, +18] dB
+    const float signedDelta = isInTrimSource ? static_cast<float> (delta)
+                                             : static_cast<float> (-delta);
+
+    const float minDelta = std::max (-18.0f - shiftBaseInTrim,  shiftBaseOutTrim - 18.0f);
+    const float maxDelta = std::min ( 18.0f - shiftBaseInTrim,  shiftBaseOutTrim + 18.0f);
+    const float clampedDelta = juce::jlimit (minDelta, maxDelta, signedDelta);
+
+    if (auto* inParam = audioProcessor.apvts.getParameter ("inTrim"))
+        inParam->setValueNotifyingHost (inParam->convertTo0to1 (shiftBaseInTrim + clampedDelta));
+
+    if (auto* outParam = audioProcessor.apvts.getParameter ("outTrim"))
+        outParam->setValueNotifyingHost (outParam->convertTo0to1 (shiftBaseOutTrim - clampedDelta));
 }
 
 float MapleAudioProcessorEditor::getTotalDriveNormalized() const
@@ -513,6 +540,8 @@ void MapleAudioProcessorEditor::resized()
 
 void MapleAudioProcessorEditor::paint (juce::Graphics& g)
 {
+    g.fillAll (MaplePalette::bgBark);
+
     auto header = getLocalBounds().reduced (14).removeFromTop (28);
     header.removeFromLeft (6);
 
