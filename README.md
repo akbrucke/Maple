@@ -23,11 +23,11 @@ topologies, kept lightweight enough to cascade three stages in series inside an 
 A 2-band Baxandall mastering-grade EQ is included, which can be routed to four selectable positions in the saturation circuit. Placing the EQ before each saturation model results in unique breakup textures. For example, it can be used as a pre-emphasis EQ before the Vintage Tape model. The EQ is completely free of Nyquist cramping.
 
 ### Parallel Blend & 2X Drive
-The plugin features a phase-exact Mix control for dialing in more aggressive settings to use in parallel, as well as a 2X Drive mode.
+The plugin features a phase-exact Mix control for dialing in more aggressive settings to use in parallel, as well as a 2X Drive mode, and Shift + Drag control linking for the drive stages. The input and output trims are inverse-linked with Shift + Drag, so you can drive the plugin as hard as you want without volume swings.  
 
 ## Screenshots  
 
-<img width="1018" height="600" alt="Maple" src="https://github.com/user-attachments/assets/c54fbbee-df9f-4d7e-a0ec-38501e6c6453" />
+<img width="1070" height="726" alt="Maple v1 1 6" src="https://github.com/user-attachments/assets/d8d261fc-8fdd-4568-89a0-635ed08def72" />  
 
 ## Installation
 Currently, Maple is released for Windows (VST3, CLAP) and Linux (CLAP.) Mac releases are coming soon. To grab the latest prebuilt release, head to the [releases page.](https://github.com/akbrucke/Maple/releases) Included with the release download is a thorough user manual and a collection of presets.
