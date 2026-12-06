@@ -1,6 +1,7 @@
 #pragma once
 
 #include "PluginProcessor.h"
+#include "SpectrumAnalyzer.h"
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "BinaryData.h"
 #include <array>
@@ -131,6 +132,10 @@ private:
     MapleKnob inTrimKnob;
     MapleKnob outTrimKnob;
     MapleKnob mixKnob;
+
+    //FFT Spectrum Analyzer
+    MapleSpectrumAnalyzer preSpectrumAnalyzer;
+    MapleSpectrumAnalyzer postSpectrumAnalyzer;
 
     // Header Preset Bar
     juce::TextButton prevPresetBtn { "<" };

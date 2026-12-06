@@ -91,6 +91,9 @@ void MapleAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     baseSampleRate = sampleRate;
     maxBlockSize   = samplesPerBlock;
+    activeSampleRate.store (sampleRate, std::memory_order_relaxed);
+    preFftFifo.reset();
+    postFftFifo.reset();
 
     for (int i = 0; i < 3; ++i)
     {
@@ -325,6 +328,11 @@ void MapleAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
         }
     }
 
+    pushPreFftSamples (buffer.getReadPointer (0),
+                    numChannels > 1 ? buffer.getReadPointer (1) : nullptr,
+                    numChannels,
+                    numSamples);
+
     const int requestedOs = juce::jlimit (0, 2, static_cast<int> (apvts.getRawParameterValue ("oversampling")->load()));
     if (requestedOs != currentOsIndex)
     {
@@ -451,6 +459,11 @@ void MapleAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     }
 
     activeOs.processSamplesDown (block);
+
+    pushPostFftSamples (buffer.getReadPointer (0),
+                    numChannels > 1 ? buffer.getReadPointer (1) : nullptr,
+                    numChannels,
+                    numSamples);
 
     float blockOutPeak = 0.0f;
     for (int ch = 0; ch < numChannels; ++ch)
