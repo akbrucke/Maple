@@ -1,6 +1,7 @@
-![GitHub Release](https://img.shields.io/github/v/release/akbrucke/Maple?color=%23E11D48)
+![GitHub Release](https://img.shields.io/github/v/release/akbrucke/Maple?color=%23E11D48) [![Windows](https://custom-icon-badges.demolab.com/badge/Windows-0078D6?logo=windows11&logoColor=white)](#) [![Linux](https://img.shields.io/badge/Linux-FCC624?logo=linux&logoColor=black)](#)  
+
 # Maple
-VST3 Harmonic Mastering Console with 3-stage cascading saturation circuit and re-routable 2-band Baxandall EQ, using JUCE Framework, vibe-coded and then refined with a human touch
+Harmonic Mastering Console with 3-stage cascading saturation circuit and re-routable 2-band Baxandall EQ, using JUCE Framework, vibe-coded and then refined with a human touch
 
 ## Overview & Design Philosophy
 Rather than relying on a single static saturation curve, Maple cascades three
@@ -29,11 +30,9 @@ The plugin features a phase-exact Mix control for dialing in more aggressive set
 <img width="1018" height="600" alt="Maple" src="https://github.com/user-attachments/assets/c54fbbee-df9f-4d7e-a0ec-38501e6c6453" />
 
 ## Installation
-Currently, Maple is released for Windows 10/11 only, but Mac and Linux releases are coming soon. To grab the latest prebuilt release, head to the [releases page.](https://github.com/akbrucke/Maple/releases) Included with the release download is a thorough user manual and a collection of presets.
+Currently, Maple is released for Windows (VST3, CLAP) and Linux (CLAP.) Mac releases are coming soon. To grab the latest prebuilt release, head to the [releases page.](https://github.com/akbrucke/Maple/releases) Included with the release download is a thorough user manual and a collection of presets.
 
-## Building from Source (Windows)
-
-Maple uses CMake and automatically fetches JUCE (`9.0.5`) during configuration. No manual SDK downloads or git submodules are required.
+## Building from Source (Windows)  
 
 ### Prerequisites
 * **Git**
@@ -49,10 +48,11 @@ Maple uses CMake and automatically fetches JUCE (`9.0.5`) during configuration. 
 And then compile the release build:  
 `cmake --build build --config Release`
 
-3. Locate & Install the VST3 Plugin  
-The finished VST3 bundle will be located in `build\Maple_artefacts\Release\VST3\Maple.vst3`  
+3. Locate & Install the VST3/CLAP Plugin  
+The finished VST3 bundle/CLAP plugin will be located in `build\Maple_artefacts\Release`  
 Copy `Maple.vst3` into your system VST3 folder so your DAW can detect it.  
-On Windows, this would be: `C:\Program Files\Common Files\VST3\`
+On Windows, this would be: `C:\Program Files\Common Files\VST3\`  
+Or, for CLAP, copy `Maple.clap` into `C:\Program Files\Common Files\CLAP`  
 
 ## Building from Source (macOS, Apple silicon)
 
@@ -71,33 +71,40 @@ On Windows, this would be: `C:\Program Files\Common Files\VST3\`
 `cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release`   
 then `cmake --build build`  
 
-3. Locate & Install the VST3 Plugin  
-The finished VST3 bundle will be located in `build\Maple_artefacts\Release\VST3\Maple.vst3`  
+3. Locate & Install the VST3/AU Plugin  
+The finished VST3/AU bundles will be located in `build/Maple_artefacts/Release`  
 Copy `Maple.vst3` into your system VST3 folder so your DAW can detect it.  
 On macOS, this would be: `~/Library/Audio/Plug-Ins/VST3/`  
-
-- *Note that Logic Pro and GarageBand only load Audio Units, so they won't see the VST3*  
+Or, for AU, copy `Maple.component` into `~/Library/Audio/Plug-Ins/Components/`  
 
 ## Building from Source (Linux)  
 
 ### Prerequisites  
-* JUCE 8 requires standard C++ build tools along with X11, FreeType, ALSA, and WebKit/GTK development headers to compile VST3 targets on Linux.  
 
-### Build Steps
+- Maple requires standard C++ build tools along with X11, FreeType, ALSA, and WebKit/GTK to compile CLAP targets on Linux. The CMakeLists.txt automatically fetches JUCE and CLAP.  
+
+### Build Steps  
 
 1. Clone the repository  
 
-2. Open a terminal in the root folder and run  
+2. Open a terminal in the root folder and run:  
 `cmake -B build -DCMAKE_BUILD_TYPE=Release`  
-And then compile the release build:  
-`cmake --build build --config Release`  
+And then compile the CLAP release target:  
+`cmake --build build --config Release --target Maple_CLAP`  
 
-3. Locate & Install the VST3 Plugin
-The finished VST3 bundle will be located in `build\Maple_artefacts\Release\VST3\Maple.vst3`  
-Copy `Maple.vst3` into your system VST3 folder so your DAW can detect it.  
-On Linux, this would be: `~/.vst3`  
+3. Locate & Install the CLAP Plugin  
+The finished CLAP binary will be located at `build/Maple_artefacts/Release/CLAP/Maple.clap`  
+Copy `Maple.clap` into your local CLAP folder so your DAW can detect it:  
+`~/.clap` 
+
 
 ## Changelog  
+MAPLE v1.1.5 (December 5, 2026)  
+-Added Windows CLAP build to installer, alongside VST3  
+-Added Linux CLAP build  
+-Added Input/Output control inverse linking with Shift + Drag  
+-Hardened DSP against NaNs  
+
 MAPLE v1.1.5 (November 29, 2026)  
 -Updated internal gain staging for more appropriate saturation levels in mastering  
 -Added a preset manager  
