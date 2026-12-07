@@ -140,3 +140,17 @@ clap_juce_extensions_plugin(
     CLAP_ID "com.hangingpuppetaudio.maple"
     CLAP_FEATURES audio-effect distortion
 )
+
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64")
+    if(MSVC)
+        # AVX2 is standard on almost all modern Windows 10/11 x64 CPUs,
+        # or omit /arch:AVX2 to fall back cleanly to SSE2
+        target_compile_options(Maple PRIVATE /arch:AVX2)
+    else()
+        # Baseline x86-64 with SSE4.2 (safe across Intel/AMD Linux machines without AVX2)
+        target_compile_options(Maple PRIVATE -march=x86-64 -msse4.2)
+    endif()
+elseif(APPLE AND CMAKE_SYSTEM_PROCESSOR MATCHES "arm64")
+    # Apple Silicon (M1/M2/M3) natively provides 128-bit NEON, which satisfies zldsp_fft's static_assert
+    target_compile_options(Maple PRIVATE -mcpu=apple-m1)
+endif()
