@@ -1,20 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<PARAMETERS>
+<PARAMETERS activePresetName="Teach Them To Weep" activePresetDirty="0">
   <PARAM id="drive2x" value="1.0"/>
   <PARAM id="eqPos" value="1.0"/>
   <PARAM id="highFreq" value="10720.0"/>
-  <PARAM id="highGain" value="3.0"/>
-  <PARAM id="inTrim" value="-9.59999942779541"/>
+  <PARAM id="highGain" value="6.450000762939453"/>
+  <PARAM id="inTrim" value="-7.800000190734863"/>
   <PARAM id="lowFreq" value="210.0"/>
   <PARAM id="lowGain" value="1.199999809265137"/>
   <PARAM id="mix" value="100.0"/>
-  <PARAM id="outTrim" value="9.600000381469727"/>
+  <PARAM id="outTrim" value="7.80000114440918"/>
   <PARAM id="oversampling" value="1.0"/>
-  <PARAM id="stage1Drive" value="10.19999980926514"/>
-  <PARAM id="stage1Type" value="3.0"/>
+  <PARAM id="stage1Drive" value="100.0"/>
+  <PARAM id="stage1Type" value="4.0"/>
   <PARAM id="stage2Drive" value="20.70000076293945"/>
   <PARAM id="stage2Type" value="2.0"/>
   <PARAM id="stage3Drive" value="27.60000038146973"/>
   <PARAM id="stage3Type" value="0.0"/>
+  <PARAM id="stage1On" value="1.0"/>
+  <PARAM id="stage2On" value="1.0"/>
+  <PARAM id="stage3On"/>
 </PARAMETERS>

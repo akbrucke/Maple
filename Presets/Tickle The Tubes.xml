@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<PARAMETERS>
-  <PARAM id="drive2x" value="0.0"/>
-  <PARAM id="eqPos" value="0.0"/>
-  <PARAM id="highFreq" value="15980.0"/>
-  <PARAM id="highGain" value="0.0"/>
-  <PARAM id="inTrim" value="-6.0"/>
+<PARAMETERS activePresetName="Tickle The Tubes" activePresetDirty="0">
+  <PARAM id="drive2x" value="1.0"/>
+  <PARAM id="eqPos" value="2.0"/>
+  <PARAM id="highFreq" value="20000.0"/>
+  <PARAM id="highGain" value="12.0"/>
+  <PARAM id="inTrim" value="0.0"/>
   <PARAM id="lowFreq" value="80.0"/>
   <PARAM id="lowGain" value="0.0"/>
   <PARAM id="mix" value="100.0"/>
-  <PARAM id="outTrim" value="6.0"/>
+  <PARAM id="outTrim" value="0.0"/>
   <PARAM id="oversampling" value="1.0"/>
   <PARAM id="stage1Drive" value="15.0"/>
   <PARAM id="stage1Type" value="0.0"/>
@@ -17,4 +17,7 @@
   <PARAM id="stage2Type" value="0.0"/>
   <PARAM id="stage3Drive" value="15.0"/>
   <PARAM id="stage3Type" value="0.0"/>
+  <PARAM id="stage1On"/>
+  <PARAM id="stage2On"/>
+  <PARAM id="stage3On"/>
 </PARAMETERS>

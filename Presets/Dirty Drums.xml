@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<PARAMETERS activePresetName="Dirty Drums" activePresetDirty="0">
+  <PARAM id="drive2x" value="0.0"/>
+  <PARAM id="eqPos" value="3.0"/>
+  <PARAM id="highFreq" value="5010.0"/>
+  <PARAM id="highGain" value="2.100000381469727"/>
+  <PARAM id="inTrim" value="12.60000038146973"/>
+  <PARAM id="lowFreq" value="83.0"/>
+  <PARAM id="lowGain" value="1.800000190734863"/>
+  <PARAM id="mix" value="30.70000076293945"/>
+  <PARAM id="outTrim" value="-5.5"/>
+  <PARAM id="oversampling" value="1.0"/>
+  <PARAM id="stage1Drive" value="86.30000305175781"/>
+  <PARAM id="stage1On" value="1.0"/>
+  <PARAM id="stage1Type" value="1.0"/>
+  <PARAM id="stage2Drive" value="100.0"/>
+  <PARAM id="stage2On" value="1.0"/>
+  <PARAM id="stage2Type" value="4.0"/>
+  <PARAM id="stage3Drive" value="86.30000305175781"/>
+  <PARAM id="stage3On" value="1.0"/>
+  <PARAM id="stage3Type" value="7.0"/>
+</PARAMETERS>

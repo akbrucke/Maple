@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<PARAMETERS activePresetName="Thick And Dark" activePresetDirty="0">
+  <PARAM id="drive2x" value="1.0"/>
+  <PARAM id="eqPos" value="0.0"/>
+  <PARAM id="highFreq" value="8000.0"/>
+  <PARAM id="highGain" value="-10.35000038146973"/>
+  <PARAM id="inTrim" value="-4.0"/>
+  <PARAM id="lowFreq" value="124.0"/>
+  <PARAM id="lowGain" value="6.149999618530273"/>
+  <PARAM id="mix" value="100.0"/>
+  <PARAM id="outTrim" value="4.0"/>
+  <PARAM id="oversampling" value="1.0"/>
+  <PARAM id="stage1Drive" value="13.80000019073486"/>
+  <PARAM id="stage1Type" value="1.0"/>
+  <PARAM id="stage2Drive" value="28.80000114440918"/>
+  <PARAM id="stage2Type" value="0.0"/>
+  <PARAM id="stage3Drive" value="70.59999847412109"/>
+  <PARAM id="stage3Type" value="5.0"/>
+  <PARAM id="stage1On"/>
+  <PARAM id="stage2On"/>
+  <PARAM id="stage3On"/>
+</PARAMETERS>
