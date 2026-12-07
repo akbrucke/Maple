@@ -16,35 +16,47 @@ juce::AudioProcessorValueTreeState::ParameterLayout MapleAudioProcessor::createP
 {
     std::vector<std::unique_ptr<juce::RangedAudioParameter>> params;
 
-    const juce::StringArray topologies { "Tube", "73 Class-A", "Vintage Tape", "FET" };
+    const juce::StringArray topologies {
+        "Tube", "73 Class-A", "Vintage Tape", "FET",
+        "Dirty FET", "Transformer", "Thick Tube", "MOSFET Boost"
+    };
     const juce::StringArray eqPositions { "Pre-Stage 1", "Post-Stage 1", "Post-Stage 2", "Post-Stage 3" };
     const juce::StringArray osChoices { "2x", "4x", "8x" };
 
-    // Input Trim: 0.0 dB default (internal -12 dB mastering calibration sits under the hood)
     params.push_back (std::make_unique<juce::AudioParameterFloat> (
         juce::ParameterID { "inTrim", 1 }, "Input Trim",
-        juce::NormalisableRange<float> (-18.0f, 18.0f, 0.1f), 0.0f, "dB"));
+        juce::NormalisableRange<float> (-18.0f, 18.0f, 0.1f), 0.0f,
+        juce::AudioParameterFloatAttributes().withLabel ("dB")));
 
-    // Stage 1: 73 Class-A (index 1) @ 25%
+    // Stage 1: 73 Class-A (index 1) @ 25%, Enabled
+    params.push_back (std::make_unique<juce::AudioParameterBool> (
+        juce::ParameterID { "stage1On", 1 }, "Stage 1 Active", true));
     params.push_back (std::make_unique<juce::AudioParameterChoice> (
         juce::ParameterID { "stage1Type", 1 }, "Stage 1 Type", topologies, 1));
     params.push_back (std::make_unique<juce::AudioParameterFloat> (
         juce::ParameterID { "stage1Drive", 1 }, "Stage 1 Drive",
-        juce::NormalisableRange<float> (0.0f, 100.0f, 0.1f), 25.0f, "%"));
+        juce::NormalisableRange<float> (0.0f, 100.0f, 0.1f), 25.0f,
+        juce::AudioParameterFloatAttributes().withLabel ("%")));
 
-    // Stage 2: Vintage Tape (index 2) @ 25%
+    // Stage 2: Vintage Tape (index 2) @ 25%, Enabled
+    params.push_back (std::make_unique<juce::AudioParameterBool> (
+        juce::ParameterID { "stage2On", 1 }, "Stage 2 Active", true));
     params.push_back (std::make_unique<juce::AudioParameterChoice> (
         juce::ParameterID { "stage2Type", 1 }, "Stage 2 Type", topologies, 2));
     params.push_back (std::make_unique<juce::AudioParameterFloat> (
         juce::ParameterID { "stage2Drive", 1 }, "Stage 2 Drive",
-        juce::NormalisableRange<float> (0.0f, 100.0f, 0.1f), 25.0f, "%"));
+        juce::NormalisableRange<float> (0.0f, 100.0f, 0.1f), 25.0f,
+        juce::AudioParameterFloatAttributes().withLabel ("%")));
 
-    // Stage 3: Tube (index 0) @ 25%
+    // Stage 3: Tube (index 0) @ 25%, Enabled
+    params.push_back (std::make_unique<juce::AudioParameterBool> (
+        juce::ParameterID { "stage3On", 1 }, "Stage 3 Active", true));
     params.push_back (std::make_unique<juce::AudioParameterChoice> (
         juce::ParameterID { "stage3Type", 1 }, "Stage 3 Type", topologies, 0));
     params.push_back (std::make_unique<juce::AudioParameterFloat> (
         juce::ParameterID { "stage3Drive", 1 }, "Stage 3 Drive",
-        juce::NormalisableRange<float> (0.0f, 100.0f, 0.1f), 25.0f, "%"));
+        juce::NormalisableRange<float> (0.0f, 100.0f, 0.1f), 25.0f,
+        juce::AudioParameterFloatAttributes().withLabel ("%")));
 
     // 2x Drive Range Toggle: Off
     params.push_back (std::make_unique<juce::AudioParameterBool> (
@@ -56,19 +68,23 @@ juce::AudioProcessorValueTreeState::ParameterLayout MapleAudioProcessor::createP
 
     params.push_back (std::make_unique<juce::AudioParameterFloat> (
         juce::ParameterID { "lowFreq", 1 }, "Low Shelf Freq",
-        juce::NormalisableRange<float> (20.0f, 400.0f, 1.0f, 0.5f), 80.0f, "Hz"));
+        juce::NormalisableRange<float> (20.0f, 400.0f, 1.0f, 0.5f), 80.0f,
+        juce::AudioParameterFloatAttributes().withLabel ("Hz")));
 
     params.push_back (std::make_unique<juce::AudioParameterFloat> (
         juce::ParameterID { "lowGain", 1 }, "Low Shelf Gain",
-        juce::NormalisableRange<float> (-12.0f, 12.0f, 0.05f), 0.0f, "dB"));
+        juce::NormalisableRange<float> (-12.0f, 12.0f, 0.05f), 0.0f,
+        juce::AudioParameterFloatAttributes().withLabel ("dB")));
 
     params.push_back (std::make_unique<juce::AudioParameterFloat> (
         juce::ParameterID { "highFreq", 1 }, "High Shelf Freq",
-        juce::NormalisableRange<float> (2000.0f, 20000.0f, 10.0f, 0.5f), 8000.0f, "Hz"));
+        juce::NormalisableRange<float> (2000.0f, 20000.0f, 10.0f, 0.5f), 8000.0f,
+        juce::AudioParameterFloatAttributes().withLabel ("Hz")));
 
     params.push_back (std::make_unique<juce::AudioParameterFloat> (
         juce::ParameterID { "highGain", 1 }, "High Shelf Gain",
-        juce::NormalisableRange<float> (-12.0f, 12.0f, 0.05f), 0.0f, "dB"));
+        juce::NormalisableRange<float> (-12.0f, 12.0f, 0.05f), 0.0f,
+        juce::AudioParameterFloatAttributes().withLabel ("dB")));
 
     // Oversampling: 4x (index 1)
     params.push_back (std::make_unique<juce::AudioParameterChoice> (
@@ -77,12 +93,14 @@ juce::AudioProcessorValueTreeState::ParameterLayout MapleAudioProcessor::createP
     // Output Trim: 0.0 dB default (internal +12 dB compensation sits under the hood)
     params.push_back (std::make_unique<juce::AudioParameterFloat> (
         juce::ParameterID { "outTrim", 1 }, "Output Trim",
-        juce::NormalisableRange<float> (-18.0f, 18.0f, 0.1f), 0.0f, "dB"));
+        juce::NormalisableRange<float> (-18.0f, 18.0f, 0.1f), 0.0f,
+        juce::AudioParameterFloatAttributes().withLabel ("dB")));
 
     // Mix: 100% default
     params.push_back (std::make_unique<juce::AudioParameterFloat> (
         juce::ParameterID { "mix", 1 }, "Mix",
-        juce::NormalisableRange<float> (0.0f, 100.0f, 0.1f), 100.0f, "%"));
+        juce::NormalisableRange<float> (0.0f, 100.0f, 0.1f), 100.0f,
+        juce::AudioParameterFloatAttributes().withLabel ("%")));
 
     return { params.begin(), params.end() };
 }
@@ -242,10 +260,11 @@ float MapleAudioProcessor::processTopologySample (float x, int type, float drive
         const float lfCoeff = std::exp (-2.0f * juce::MathConstants<float>::pi * 45.0f / static_cast<float> (osRate));
         xfmrMem = lfCoeff * xfmrMem + (1.0f - lfCoeff) * driven;
 
-        const float coreDrive = driven + (is2xMode ? 0.36f : 0.28f) * driveScaled * std::tanh (xfmrMem * 1.6f);
+        const float lfGain    = (is2xMode ? 0.36f : 0.28f) * driveScaled;
+        const float coreDrive = driven + lfGain * std::tanh (xfmrMem * 1.6f);
         const float asymEven  = 0.05f * driveScaled * (coreDrive * coreDrive) / (1.0f + std::abs (coreDrive));
         const float classA    = std::atan (coreDrive * 1.15f) / 1.15f + asymEven;
-        shaped = classA / preGain;
+        shaped = classA / (preGain * (1.0f + 0.55f * lfGain));
     }
     else if (type == 2)
     {
@@ -257,7 +276,7 @@ float MapleAudioProcessor::processTopologySample (float x, int type, float drive
         const float highPart = driven - preMem;
         preMem = hfCoeff * preMem + (1.0f - hfCoeff) * driven;
 
-        const float fluxIn = driven + (0.38f * driveScaled) * highPart;
+        const float fluxIn  = driven + (0.38f * driveScaled) * highPart;
         const float fluxSat = std::tanh (fluxIn * 1.12f) / 1.12f;
 
         const float headCoeff = std::exp (-2.0f * juce::MathConstants<float>::pi
@@ -265,36 +284,154 @@ float MapleAudioProcessor::processTopologySample (float x, int type, float drive
         deMem = headCoeff * deMem + (1.0f - headCoeff) * fluxSat;
         shaped = deMem / preGain;
     }
-    else
+    else if (type == 3)
     {
-        // FET: Gritty Class-A FET output stage + small-core output transformer bite
-        // Asymmetrical positive-swing FET pinch-off + cubic harmonic edge
+        // FET (Clean): Crisp Class-A FET output stage
         float& xfmrMem = isLeft ? st.xfmrMemL : st.xfmrMemR;
         const float lfCoeff = std::exp (-2.0f * juce::MathConstants<float>::pi * 75.0f / static_cast<float> (osRate));
         xfmrMem = lfCoeff * xfmrMem + (1.0f - lfCoeff) * driven;
 
-        const float fetDrive = driven * (is2xMode ? 1.35f : 1.15f) + 0.18f * driveScaled * std::tanh (xfmrMem * 2.1f);
+        const float lfGain   = 0.18f * driveScaled;
+        const float inScale  = is2xMode ? 1.35f : 1.15f;
+        const float fetDrive = driven * inScale + lfGain * std::tanh (xfmrMem * 2.1f);
         float fetOut = 0.0f;
         if (fetDrive >= 0.0f)
         {
-            // Harder asymmetrical positive rail saturation characteristic of Class-A FET comp
             const float clipped = std::tanh (fetDrive * 1.45f) / 1.45f;
-            const float grit    = clipped - 0.12f * driveScaled * (clipped * clipped * clipped);
-            fetOut = grit;
+            fetOut = clipped - 0.12f * driveScaled * (clipped * clipped * clipped);
         }
         else
         {
-            // Slightly softer negative swing with odd-harmonic edge
-            const float neg = fetDrive / std::sqrt (1.0f + 1.35f * fetDrive * fetDrive);
-            fetOut = neg;
+            fetOut = fetDrive / std::sqrt (1.0f + 1.35f * fetDrive * fetDrive);
         }
-        shaped = fetOut / (preGain * (is2xMode ? 1.15f : 1.05f));
+        shaped = fetOut / (preGain * (inScale * 0.75f + 0.25f + 0.50f * lfGain));
+    }
+    else if (type == 4)
+    {
+        // DIRTY FET (Lin76-inspired): Strong 2nd-harmonic asymmetry, envelope bias sag,
+        // low-end transformer core surge, and sharp positive pinch-off knee (4th-7th grit shelf)
+        float& xfmrMem = isLeft ? st.xfmrMemL : st.xfmrMemR;
+        float& env     = isLeft ? st.fetEnvL  : st.fetEnvR;
+
+        // 1. Low-end transformer core memory (~110 Hz)
+        const float lfCoeff = std::exp (-2.0f * juce::MathConstants<float>::pi * 110.0f / static_cast<float> (osRate));
+        xfmrMem = lfCoeff * xfmrMem + (1.0f - lfCoeff) * driven;
+
+        // 2. Fast JFET operating-point envelope follower
+        const float absIn   = std::abs (driven);
+        const float attCoef = 1.0f - std::exp (-1.0f / (0.0004f * static_cast<float> (osRate)));
+        const float relCoef = 1.0f - std::exp (-1.0f / (0.035f  * static_cast<float> (osRate)));
+        env += (absIn > env ? attCoef : relCoef) * (absIn - env);
+
+        // 3. Asymmetric bias + LF transformer surge
+        const float bias    = (is2xMode ? 0.22f : 0.15f) * driveScaled + 0.09f * driveScaled * std::min (env, 2.0f);
+        const float lfGain  = (is2xMode ? 0.34f : 0.24f) * driveScaled;
+        const float lfSurge = lfGain * std::tanh (xfmrMem * 2.2f);
+        const float inScale = is2xMode ? 1.38f : 1.18f;
+        const float v       = driven * inScale + lfSurge + bias;
+
+        float fetOut = 0.0f;
+        if (v >= 0.0f)
+        {
+            // Tighter JFET conduction knee generates the flat 4th-7th harmonic shelf
+            const float kPos = 1.55f;
+            const float c = std::tanh (v * kPos) / kPos;
+            fetOut = c - 0.10f * driveScaled * (c * c * c);
+        }
+        else
+        {
+            // Softer Class-A negative swing preserves strong 2nd-harmonic dominance
+            const float kNeg = 0.76f;
+            fetOut = std::tanh (v * kNeg) / kNeg;
+        }
+
+        const float biasOut  = std::tanh (bias * 1.55f) / 1.55f;
+        const float normGain = preGain * (inScale * 0.72f + 0.28f + 0.50f * lfGain);
+        shaped = (fetOut - biasOut) / normGain;
+    }
+    else if (type == 5)
+    {
+        // TRANSFORMER: Dedicated iron core weight, sub/low-mid flux saturation, and smooth HF roll-off
+        float& xfmrMem = isLeft ? st.xfmrMemL : st.xfmrMemR;
+        float& deMem   = isLeft ? st.tapeDeL  : st.tapeDeR;
+
+        // Heavy low-frequency magnetic flux accumulation (~125 Hz)
+        const float lfCoeff = std::exp (-2.0f * juce::MathConstants<float>::pi * 125.0f / static_cast<float> (osRate));
+        xfmrMem = lfCoeff * xfmrMem + (1.0f - lfCoeff) * driven;
+
+        const float lfGain    = (is2xMode ? 0.62f : 0.45f) * driveScaled;
+        const float fluxBoost = lfGain * std::tanh (xfmrMem * 1.85f);
+        const float ironIn    = driven + fluxBoost;
+
+        // Soft magnetic B-H curve with subtle 2nd-harmonic core asymmetry
+        const float bhSym  = ironIn / std::sqrt (1.0f + 0.95f * ironIn * ironIn);
+        const float bhEven = 0.06f * driveScaled * (ironIn * ironIn) / (1.0f + 1.4f * std::abs (ironIn));
+        const float ironSat = bhSym + bhEven;
+
+        // Gentle upper-octave transformer inductance softening
+        const float hfRollHz = 26000.0f - 6500.0f * driveScaled;
+        const float hfCoeff  = std::exp (-2.0f * juce::MathConstants<float>::pi * hfRollHz / static_cast<float> (osRate));
+        deMem = hfCoeff * deMem + (1.0f - hfCoeff) * ironSat;
+
+        shaped = deMem / (preGain * (1.0f + 0.65f * lfGain));
+    }
+    else if (type == 6)
+    {
+        // THICK TUBE (Finally v3-inspired): Symmetric odd-harmonic dominance (3rd > 2nd, strong 5th)
+        // with warm upper-octave smoothing
+        float& deMem = isLeft ? st.tapeDeL : st.tapeDeR;
+
+        const float inScale = is2xMode ? 1.65f : 1.35f;
+        const float v = driven * inScale;
+
+        // Symmetric soft-to-firm triode/pentode knee + subtle 2nd-harmonic imbalance (-13 dB below 3rd)
+        const float symOdd  = std::tanh (v * 1.35f) / 1.35f;
+        const float fifth   = -0.14f * driveScaled * (symOdd * symOdd * symOdd);
+        const float tiny2nd = 0.035f * driveScaled * (v * v) / (1.0f + std::abs (v));
+        const float rawTube = symOdd + fifth + tiny2nd;
+
+        // Warm bass-preamp upper roll-off
+        const float lpHz    = 18000.0f - 5500.0f * driveScaled;
+        const float lpCoeff = std::exp (-2.0f * juce::MathConstants<float>::pi * lpHz / static_cast<float> (osRate));
+        deMem = lpCoeff * deMem + (1.0f - lpCoeff) * rawTube;
+
+        shaped = deMem / (preGain * (inScale * 0.72f + 0.28f));
+    }
+    else
+    {
+        // MOSFET BOOST (Bad Bob-inspired): Extreme single-ended 2nd-harmonic asymmetry
+        // + resonant upper-mid presence peak
+        float& preMem = isLeft ? st.tapePreL : st.tapePreR;
+
+        // Subtle midrange/presence emphasis feeding the MOSFET gate
+        const float midCoeff = std::exp (-2.0f * juce::MathConstants<float>::pi * 4500.0f / static_cast<float> (osRate));
+        const float presence = driven - preMem;
+        preMem = midCoeff * preMem + (1.0f - midCoeff) * driven;
+
+        const float bias    = (is2xMode ? 0.42f : 0.30f) * driveScaled;
+        const float inScale = is2xMode ? 1.45f : 1.20f;
+        const float v       = (driven + 0.22f * driveScaled * presence) * inScale + bias;
+
+        float mosOut = 0.0f;
+        if (v >= 0.0f)
+        {
+            // Hard single-ended MOSFET rail compression
+            mosOut = std::tanh (v * 1.85f) / 1.85f;
+        }
+        else
+        {
+            // Almost linear negative swing -> massive 2nd harmonic (-1 to -3 dBc)
+            mosOut = std::tanh (v * 0.55f) / 0.55f;
+        }
+
+        const float biasOut = std::tanh (bias * 1.85f) / 1.85f;
+        shaped = (mosOut - biasOut) / (preGain * (inScale * 0.68f + 0.32f));
     }
 
-    // Gentle 5 Hz DC blocker
+    // Single shared sample-rate-invariant ~3.5 Hz DC blocker
     float& dcIn  = isLeft ? st.dcBlockInL  : st.dcBlockInR;
     float& dcOut = isLeft ? st.dcBlockOutL : st.dcBlockOutR;
-    constexpr float dcR = 0.9997f;
+    const float dcR = 1.0f - (2.0f * juce::MathConstants<float>::pi * 3.5f / static_cast<float> (osRate));
     const float cleanOut = shaped - dcIn + dcR * dcOut;
     dcIn  = shaped;
     dcOut = cleanOut;
@@ -309,6 +446,15 @@ float MapleAudioProcessor::processTopologySample (float x, int type, float drive
 
 void MapleAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
+    const bool st1On = apvts.getRawParameterValue ("stage1On")->load() > 0.5f;
+    const bool st2On = apvts.getRawParameterValue ("stage2On")->load() > 0.5f;
+    const bool st3On = apvts.getRawParameterValue ("stage3On")->load() > 0.5f;
+
+    if (st1On && ! prevStageEnabled[0]) stageStates[0].reset();
+    if (st2On && ! prevStageEnabled[1]) stageStates[1].reset();
+    if (st3On && ! prevStageEnabled[2]) stageStates[2].reset();
+    prevStageEnabled = { st1On, st2On, st3On };
+
     juce::ScopedNoDenormals noDenormals;
 
     const int numChannels = buffer.getNumChannels();
@@ -350,6 +496,8 @@ void MapleAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
         mixSmoothed.reset (osRate, rampSec);
         for (auto& d : driveSmoothed)
             d.reset (osRate, rampSec);
+        for (auto& sm : stageMixSmoothed)
+            sm.reset (osRate, rampSec);
     }
 
     const int factor = 1 << (currentOsIndex + 1);
@@ -382,6 +530,9 @@ void MapleAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     driveSmoothed[0].setTargetValue (st1Drive);
     driveSmoothed[1].setTargetValue (st2Drive);
     driveSmoothed[2].setTargetValue (st3Drive);
+    stageMixSmoothed[0].setTargetValue (st1On ? 1.0f : 0.0f);
+    stageMixSmoothed[1].setTargetValue (st2On ? 1.0f : 0.0f);
+    stageMixSmoothed[2].setTargetValue (st3On ? 1.0f : 0.0f);
 
     updateBaxandallFilters (osRate, lowFreq, lowGainDb, highFreq, highGainDb);
 
@@ -429,23 +580,47 @@ void MapleAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
         if (eqPos == 0)
             applyEqSample (wetL, wetR);
 
-        wetL = processTopologySample (wetL, st1Type, d1, is2xDrive, osRate, stageStates[0], true);
-        if (numChannels > 1)
-            wetR = processTopologySample (wetR, st1Type, d1, is2xDrive, osRate, stageStates[0], false);
+        const float sm1 = stageMixSmoothed[0].getNextValue();
+        if (st1On || sm1 > 0.0f)
+        {
+            const float satL = processTopologySample (wetL, st1Type, d1, is2xDrive, osRate, stageStates[0], true);
+            wetL += sm1 * (satL - wetL);
+            if (numChannels > 1)
+            {
+                const float satR = processTopologySample (wetR, st1Type, d1, is2xDrive, osRate, stageStates[0], false);
+                wetR += sm1 * (satR - wetR);
+            }
+        }
 
         if (eqPos == 1)
             applyEqSample (wetL, wetR);
 
-        wetL = processTopologySample (wetL, st2Type, d2, is2xDrive, osRate, stageStates[1], true);
-        if (numChannels > 1)
-            wetR = processTopologySample (wetR, st2Type, d2, is2xDrive, osRate, stageStates[1], false);
+        const float sm2 = stageMixSmoothed[1].getNextValue();
+        if (st2On || sm2 > 0.0f)
+        {
+            const float satL = processTopologySample (wetL, st2Type, d2, is2xDrive, osRate, stageStates[1], true);
+            wetL += sm2 * (satL - wetL);
+            if (numChannels > 1)
+            {
+                const float satR = processTopologySample (wetR, st2Type, d2, is2xDrive, osRate, stageStates[1], false);
+                wetR += sm2 * (satR - wetR);
+            }
+        }
 
         if (eqPos == 2)
             applyEqSample (wetL, wetR);
 
-        wetL = processTopologySample (wetL, st3Type, d3, is2xDrive, osRate, stageStates[2], true);
-        if (numChannels > 1)
-            wetR = processTopologySample (wetR, st3Type, d3, is2xDrive, osRate, stageStates[2], false);
+        const float sm3 = stageMixSmoothed[2].getNextValue();
+        if (st3On || sm3 > 0.0f)
+        {
+            const float satL = processTopologySample (wetL, st3Type, d3, is2xDrive, osRate, stageStates[2], true);
+            wetL += sm3 * (satL - wetL);
+            if (numChannels > 1)
+            {
+                const float satR = processTopologySample (wetR, st3Type, d3, is2xDrive, osRate, stageStates[2], false);
+                wetR += sm3 * (satR - wetR);
+            }
+        }
 
         if (eqPos == 3)
             applyEqSample (wetL, wetR);
@@ -464,7 +639,7 @@ void MapleAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
                     numChannels > 1 ? buffer.getReadPointer (1) : nullptr,
                     numChannels,
                     numSamples);
-
+    
     float blockOutPeak = 0.0f;
     for (int ch = 0; ch < numChannels; ++ch)
         blockOutPeak = std::max (blockOutPeak, buffer.getMagnitude (ch, 0, numSamples));
@@ -487,7 +662,7 @@ void MapleAudioProcessor::setStateInformation (const void* data, int sizeInBytes
 {
     std::unique_ptr<juce::XmlElement> xmlState (getXmlFromBinary (data, sizeInBytes));
     if (xmlState != nullptr && xmlState->hasTagName (apvts.state.getType()))
-        apvts.replaceState (juce::ValueTree::fromXml (*xmlState));
+        presetManager.restoreStateFromXml (*xmlState);
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()

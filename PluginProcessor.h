@@ -107,12 +107,12 @@ private:
     float lastHighFreq = -1.0f, lastHighGain = -999.0f;
     double lastFilterRate = -1.0;
 
-    // Stateful analog stage memories
     struct StageState
     {
         float tapePreL = 0.0f, tapePreR = 0.0f;
         float tapeDeL  = 0.0f, tapeDeR  = 0.0f;
         float xfmrMemL = 0.0f, xfmrMemR = 0.0f;
+        float fetEnvL  = 0.0f, fetEnvR  = 0.0f;
         float dcBlockInL = 0.0f, dcBlockOutL = 0.0f;
         float dcBlockInR = 0.0f, dcBlockOutR = 0.0f;
 
@@ -121,17 +121,20 @@ private:
             tapePreL = tapePreR = 0.0f;
             tapeDeL  = tapeDeR  = 0.0f;
             xfmrMemL = xfmrMemR = 0.0f;
+            fetEnvL  = fetEnvR  = 0.0f;
             dcBlockInL = dcBlockOutL = 0.0f;
             dcBlockInR = dcBlockOutR = 0.0f;
         }
     };
     std::array<StageState, 3> stageStates;
+    std::array<bool, 3> prevStageEnabled { true, true, true };
 
     // Parameter smoothers
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> inGainSmoothed;
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> outGainSmoothed;
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> mixSmoothed;
     std::array<juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear>, 3> driveSmoothed;
+    std::array<juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear>, 3> stageMixSmoothed;
 
     void updateBaxandallFilters (double osRate, float lowFreq, float lowGainDb, float highFreq, float highGainDb);
     static float processTopologySample (float x, int type, float driveScaled, bool is2xMode,

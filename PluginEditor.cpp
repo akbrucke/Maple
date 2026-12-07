@@ -243,35 +243,65 @@ void MapleKnob::resized()
 MapleStageCard::MapleStageCard (juce::AudioProcessorValueTreeState& apvts,
                                 int,
                                 const juce::String& title,
+                                const juce::String& enableParamID,
                                 const juce::String& typeParamID,
                                 const juce::String& driveParamID)
     : driveKnob (apvts, driveParamID, "DRIVE", "%", MaplePalette::mapleCrimson, true),
       stageTitle (title)
 {
-    typeSelector.addItemList ({ "Tube", "73 Class-A", "Vintage Tape", "FET" }, 1);
+    enableAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (
+        apvts, enableParamID, enableBtn);
+    enableBtn.onStateChange = [this]
+    {
+        const bool active = enableBtn.getToggleState();
+        typeSelector.setEnabled (active);
+        driveKnob.setEnabled (active);
+        typeSelector.setAlpha (active ? 1.0f : 0.42f);
+        driveKnob.setAlpha (active ? 1.0f : 0.42f);
+        repaint();
+    };
+    addAndMakeVisible (enableBtn);
+
+    typeSelector.addItemList ({
+        "Tube", "73 Class-A", "Vintage Tape", "FET",
+        "Dirty FET", "Transformer", "Thick Tube", "MOSFET Boost"
+    }, 1);
     typeAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (
         apvts, typeParamID, typeSelector);
     addAndMakeVisible (typeSelector);
     addAndMakeVisible (driveKnob);
+
+    // Sync initial visual state
+    const bool active = enableBtn.getToggleState();
+    typeSelector.setEnabled (active);
+    driveKnob.setEnabled (active);
+    typeSelector.setAlpha (active ? 1.0f : 0.42f);
+    driveKnob.setAlpha (active ? 1.0f : 0.42f);
 }
 
 void MapleStageCard::paint (juce::Graphics& g)
 {
     auto b = getLocalBounds().toFloat();
+    const bool active = enableBtn.getToggleState();
+
     g.setColour (MaplePalette::panelBark);
     g.fillRoundedRectangle (b, 8.0f);
-    g.setColour (MaplePalette::borderBark);
+    g.setColour (active ? MaplePalette::borderBark : MaplePalette::borderBark.withAlpha (0.5f));
     g.drawRoundedRectangle (b, 8.0f, 1.0f);
 
-    g.setColour (MaplePalette::mapleScarlet);
+    g.setColour (active ? MaplePalette::mapleScarlet : MaplePalette::textMuted);
     g.setFont (MapleLookAndFeel::getInterFont (12.0f, true));
-    g.drawText (stageTitle, b.reduced (10, 6).removeFromTop (14), juce::Justification::centredLeft);
+    auto headerRow = b.reduced (10, 6).removeFromTop (16);
+    headerRow.removeFromRight (38);
+    g.drawText (stageTitle, headerRow, juce::Justification::centredLeft);
 }
 
 void MapleStageCard::resized()
 {
     auto b = getLocalBounds().reduced (10, 8);
-    b.removeFromTop (16);
+    auto headerRow = b.removeFromTop (18);
+    enableBtn.setBounds (headerRow.removeFromRight (34));
+    b.removeFromTop (4);
     typeSelector.setBounds (b.removeFromTop (24));
     b.removeFromTop (6);
     driveKnob.setBounds (b);
@@ -281,9 +311,9 @@ void MapleStageCard::resized()
 MapleAudioProcessorEditor::MapleAudioProcessorEditor (MapleAudioProcessor& p)
     : AudioProcessorEditor (&p),
       audioProcessor (p),
-      stage1Card   (p.apvts, 0, "STAGE 1", "stage1Type", "stage1Drive"),
-      stage2Card   (p.apvts, 1, "STAGE 2", "stage2Type", "stage2Drive"),
-      stage3Card   (p.apvts, 2, "STAGE 3", "stage3Type", "stage3Drive"),
+      stage1Card   (p.apvts, 0, "STAGE 1", "stage1On", "stage1Type", "stage1Drive"),
+      stage2Card   (p.apvts, 1, "STAGE 2", "stage2On", "stage2Type", "stage2Drive"),
+      stage3Card   (p.apvts, 2, "STAGE 3", "stage3On", "stage3Type", "stage3Drive"),
       lowFreqKnob  (p.apvts, "lowFreq",  "LOW FREQ",  "Hz", MaplePalette::mapleAmber, false),
       lowGainKnob  (p.apvts, "lowGain",  "LOW GAIN",  "dB", MaplePalette::mapleAmber, true),
       highFreqKnob (p.apvts, "highFreq", "HIGH FREQ", "Hz", MaplePalette::mapleAmber, false),
@@ -334,6 +364,7 @@ MapleAudioProcessorEditor::MapleAudioProcessorEditor (MapleAudioProcessor& p)
     addAndMakeVisible (presetSelector);
     addAndMakeVisible (nextPresetBtn);
     addAndMakeVisible (savePresetBtn);
+    audioProcessor.presetManager.onPresetChanged = [this] { refreshPresetSelector(); };
     refreshPresetSelector();
 
     drive2xAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (
@@ -355,6 +386,7 @@ MapleAudioProcessorEditor::MapleAudioProcessorEditor (MapleAudioProcessor& p)
 
 MapleAudioProcessorEditor::~MapleAudioProcessorEditor()
 {
+    audioProcessor.presetManager.onPresetChanged = nullptr;
     stopTimer();
     setLookAndFeel (nullptr);
 }
@@ -368,11 +400,26 @@ void MapleAudioProcessorEditor::refreshPresetSelector()
     for (int i = 0; i < numPresets; ++i)
         presetSelector.addItem (audioProcessor.presetManager.getPresetName (i), i + 1);
 
-    const int curIdx = audioProcessor.presetManager.getCurrentPresetIndex();
+    const int curIdx   = audioProcessor.presetManager.getCurrentPresetIndex();
+    const bool isDirty = audioProcessor.presetManager.isCurrentPresetDirty();
+
     if (curIdx >= 0 && curIdx < numPresets)
-        presetSelector.setSelectedId (curIdx + 1, juce::dontSendNotification);
+    {
+        if (isDirty)
+        {
+            presetSelector.setTextWhenNothingSelected (audioProcessor.presetManager.getDisplayTitle());
+            presetSelector.setSelectedId (0, juce::dontSendNotification);
+        }
+        else
+        {
+            presetSelector.setSelectedId (curIdx + 1, juce::dontSendNotification);
+        }
+    }
     else
-        presetSelector.setText ("Init / Custom", juce::dontSendNotification);
+    {
+        presetSelector.setTextWhenNothingSelected (audioProcessor.presetManager.getDisplayTitle());
+        presetSelector.setSelectedId (0, juce::dontSendNotification);
+    }
 }
 
 void MapleAudioProcessorEditor::promptSavePreset()
@@ -447,12 +494,15 @@ void MapleAudioProcessorEditor::handleShiftTrimLink (bool isInTrimSource, double
 
 float MapleAudioProcessorEditor::getTotalDriveNormalized() const
 {
-    const float d1 = audioProcessor.apvts.getRawParameterValue ("stage1Drive")->load();
-    const float d2 = audioProcessor.apvts.getRawParameterValue ("stage2Drive")->load();
-    const float d3 = audioProcessor.apvts.getRawParameterValue ("stage3Drive")->load();
+    const float on1 = audioProcessor.apvts.getRawParameterValue ("stage1On")->load() > 0.5f ? 1.0f : 0.0f;
+    const float on2 = audioProcessor.apvts.getRawParameterValue ("stage2On")->load() > 0.5f ? 1.0f : 0.0f;
+    const float on3 = audioProcessor.apvts.getRawParameterValue ("stage3On")->load() > 0.5f ? 1.0f : 0.0f;
+
+    const float d1 = audioProcessor.apvts.getRawParameterValue ("stage1Drive")->load() * on1;
+    const float d2 = audioProcessor.apvts.getRawParameterValue ("stage2Drive")->load() * on2;
+    const float d3 = audioProcessor.apvts.getRawParameterValue ("stage3Drive")->load() * on3;
     const bool  is2x = audioProcessor.apvts.getRawParameterValue ("drive2x")->load() > 0.5f;
 
-    // Combined percentage of all 3 gain knobs (0.0 to 1.0), scaled upward slightly when 2X DRIVE is engaged
     const float avgDrive = (d1 + d2 + d3) / 300.0f;
     return juce::jlimit (0.0f, 1.0f, is2x ? std::min (1.0f, avgDrive * 1.35f + 0.12f) : avgDrive);
 }
@@ -786,9 +836,13 @@ void MapleAudioProcessorEditor::drawEqCurve (juce::Graphics& g, juce::Rectangle<
     g.setFont (MapleLookAndFeel::getInterFont (10.0f, true));
     g.drawText ("BAXANDALL RESPONSE", b.reduced (12, 6).removeFromTop (14), juce::Justification::centredLeft);
 
-    const float rawTotalPct = (audioProcessor.apvts.getRawParameterValue ("stage1Drive")->load()
-                             + audioProcessor.apvts.getRawParameterValue ("stage2Drive")->load()
-                             + audioProcessor.apvts.getRawParameterValue ("stage3Drive")->load()) / 3.0f;
+    const float on1 = audioProcessor.apvts.getRawParameterValue ("stage1On")->load() > 0.5f ? 1.0f : 0.0f;
+    const float on2 = audioProcessor.apvts.getRawParameterValue ("stage2On")->load() > 0.5f ? 1.0f : 0.0f;
+    const float on3 = audioProcessor.apvts.getRawParameterValue ("stage3On")->load() > 0.5f ? 1.0f : 0.0f;
+
+    const float rawTotalPct = (audioProcessor.apvts.getRawParameterValue ("stage1Drive")->load() * on1
+                             + audioProcessor.apvts.getRawParameterValue ("stage2Drive")->load() * on2
+                             + audioProcessor.apvts.getRawParameterValue ("stage3Drive")->load() * on3) / 3.0f;
     g.setColour (midCol);
     g.drawText ("TOTAL DRIVE: " + juce::String (static_cast<int> (std::round (rawTotalPct))) + "%",
                 b.reduced (12, 6).removeFromTop (14), juce::Justification::centredRight);
