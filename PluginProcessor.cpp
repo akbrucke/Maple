@@ -482,6 +482,13 @@ void MapleAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     const int requestedOs = juce::jlimit (0, 2, static_cast<int> (apvts.getRawParameterValue ("oversampling")->load()));
     if (requestedOs != currentOsIndex)
     {
+        oversamplers[static_cast<size_t> (currentOsIndex)]->reset();
+        lowShelfL.reset();
+        lowShelfR.reset();
+        highShelfL.reset();
+        highShelfR.reset();
+        lastFilterRate = -1.0;
+        
         currentOsIndex = requestedOs;
         const int factor = 1 << (currentOsIndex + 1);
         const double osRate = baseSampleRate * static_cast<double> (factor);
@@ -634,6 +641,30 @@ void MapleAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     }
 
     activeOs.processSamplesDown (block);
+
+    bool hadNonFinite = false;
+    for (int ch = 0; ch < numChannels; ++ch)
+    {
+        auto* outPtr = buffer.getWritePointer (ch);
+        for (int i = 0; i < numSamples; ++i)
+        {
+            if (! std::isfinite (outPtr[i]))
+            {
+                outPtr[i] = 0.0f;
+                hadNonFinite = true;
+            }
+        }
+    }
+
+    if (hadNonFinite)
+    {
+        lowShelfL.reset();
+        lowShelfR.reset();
+        highShelfL.reset();
+        highShelfR.reset();
+        for (auto& st : stageStates)
+            st.reset();
+    }
 
     pushPostFftSamples (buffer.getReadPointer (0),
                     numChannels > 1 ? buffer.getReadPointer (1) : nullptr,
