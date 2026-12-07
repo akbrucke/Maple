@@ -43,6 +43,52 @@ public:
     std::atomic<float> meterInDb  { -100.0f };
     std::atomic<float> meterOutDb { -100.0f };
 
+    // Lock-free pre- and post-EQ spectrum FIFOs for UI analyzer
+    static constexpr int fftFifoCapacity = 8192;
+    juce::AbstractFifo preFftFifo  { fftFifoCapacity };
+    juce::AbstractFifo postFftFifo { fftFifoCapacity };
+    std::array<float, fftFifoCapacity> preFftRing  {};
+    std::array<float, fftFifoCapacity> postFftRing {};
+    std::atomic<double> activeSampleRate { 48000.0 };
+
+    void pushFftSamples (juce::AbstractFifo& fifo,
+                         std::array<float, fftFifoCapacity>& ring,
+                         const float* left,
+                         const float* right,
+                         int numChannels,
+                         int numSamples) noexcept
+    {
+        if (numSamples <= 0 || left == nullptr)
+            return;
+
+        int start1 = 0, size1 = 0, start2 = 0, size2 = 0;
+        fifo.prepareToWrite (numSamples, start1, size1, start2, size2);
+
+        auto writeSpan = [&] (int dstStart, int srcOffset, int count)
+        {
+            for (int i = 0; i < count; ++i)
+            {
+                const float l = left[srcOffset + i];
+                const float r = (numChannels > 1 && right != nullptr) ? right[srcOffset + i] : l;
+                ring[static_cast<size_t> (dstStart + i)] = 0.5f * (l + r);
+            }
+        };
+
+        if (size1 > 0) writeSpan (start1, 0, size1);
+        if (size2 > 0) writeSpan (start2, size1, size2);
+        fifo.finishedWrite (size1 + size2);
+    }
+
+    void pushPreFftSamples (const float* left, const float* right, int numChannels, int numSamples) noexcept
+    {
+        pushFftSamples (preFftFifo, preFftRing, left, right, numChannels, numSamples);
+    }
+
+    void pushPostFftSamples (const float* left, const float* right, int numChannels, int numSamples) noexcept
+    {
+        pushFftSamples (postFftFifo, postFftRing, left, right, numChannels, numSamples);
+    }
+
     // Shared Baxandall magnitude calculation for accurate UI EQ plotting
     static float computeBaxandallMagnitudeDb (float freqHz,
                                               float lowFreq, float lowGainDb,

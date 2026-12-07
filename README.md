@@ -1,7 +1,7 @@
 ![GitHub Release](https://img.shields.io/github/v/release/akbrucke/Maple?color=%23E11D48) [![Windows](https://custom-icon-badges.demolab.com/badge/Windows-0078D6?logo=windows11&logoColor=white)](#) [![Linux](https://img.shields.io/badge/Linux-FCC624?logo=linux&logoColor=black)](#)  
 
 # Maple
-Harmonic Mastering Console with 3-stage cascading saturation circuit and re-routable 2-band Baxandall EQ, using JUCE Framework, vibe-coded and then refined with a human touch
+Harmonic Mastering Console with 3-stage cascading saturation circuit and re-routable 2-band Baxandall EQ, using JUCE Framework and zldsp::fft, vibe-coded and then refined with a human touch
 
 ## Overview & Design Philosophy
 Rather than relying on a single static saturation curve, Maple cascades three
@@ -27,7 +27,7 @@ The plugin features a phase-exact Mix control for dialing in more aggressive set
 
 ## Screenshots  
 
-<img width="1070" height="726" alt="Maple v1 1 6" src="https://github.com/user-attachments/assets/d8d261fc-8fdd-4568-89a0-635ed08def72" />  
+<img width="942" height="600" alt="Maple v1 1 7" src="https://github.com/user-attachments/assets/d327b74c-ae4a-4eb6-a6cc-ec4706a7fab3" />  
 
 ## Installation
 Currently, Maple is released for Windows (VST3, CLAP) and Linux (CLAP.) Mac releases are coming soon. To grab the latest prebuilt release, head to the [releases page.](https://github.com/akbrucke/Maple/releases) Included with the release download is a thorough user manual and a collection of presets.

@@ -459,6 +459,36 @@ float MapleAudioProcessorEditor::getTotalDriveNormalized() const
 
 void MapleAudioProcessorEditor::timerCallback()
 {
+    // Drain lock-free post-EQ samples from audio thread
+    const int numPreReady = audioProcessor.preFftFifo.getNumReady();
+    if (numPreReady > 0)
+    {
+        int start1 = 0, size1 = 0, start2 = 0, size2 = 0;
+        audioProcessor.preFftFifo.prepareToRead (numPreReady, start1, size1, start2, size2);
+
+        if (size1 > 0)
+            preSpectrumAnalyzer.pushSamples (&audioProcessor.preFftRing[static_cast<size_t> (start1)], size1);
+        if (size2 > 0)
+            preSpectrumAnalyzer.pushSamples (&audioProcessor.preFftRing[static_cast<size_t> (start2)], size2);
+
+        audioProcessor.preFftFifo.finishedRead (size1 + size2);
+        preSpectrumAnalyzer.processIfReady();
+    }
+
+    const int numReady = audioProcessor.postFftFifo.getNumReady();
+    if (numReady > 0)
+    {
+        int start1 = 0, size1 = 0, start2 = 0, size2 = 0;
+        audioProcessor.postFftFifo.prepareToRead (numReady, start1, size1, start2, size2);
+
+        if (size1 > 0)
+            postSpectrumAnalyzer.pushSamples (&audioProcessor.postFftRing[static_cast<size_t> (start1)], size1);
+        if (size2 > 0)
+            postSpectrumAnalyzer.pushSamples (&audioProcessor.postFftRing[static_cast<size_t> (start2)], size2);
+
+        audioProcessor.postFftFifo.finishedRead (size1 + size2);
+        postSpectrumAnalyzer.processIfReady();
+    }
     const float rawIn  = audioProcessor.meterInDb.load();
     const float rawOut = audioProcessor.meterOutDb.load();
 
@@ -668,6 +698,37 @@ void MapleAudioProcessorEditor::drawEqCurve (juce::Graphics& g, juce::Rectangle<
     const float lowGain  = audioProcessor.apvts.getRawParameterValue ("lowGain")->load();
     const float highFreq = audioProcessor.apvts.getRawParameterValue ("highFreq")->load();
     const float highGain = audioProcessor.apvts.getRawParameterValue ("highGain")->load();
+
+    const auto activeRate  = audioProcessor.activeSampleRate.load (std::memory_order_relaxed);
+    const auto preSpecPath  = preSpectrumAnalyzer.buildSpectrumPath (plot, activeRate, 20.0f, 20000.0f, -72.0f, 6.0f);
+    const auto postSpecPath = postSpectrumAnalyzer.buildSpectrumPath (plot, activeRate, 20.0f, 20000.0f, -72.0f, 6.0f);
+
+    if (! preSpecPath.isEmpty() || ! postSpecPath.isEmpty())
+    {
+        juce::Graphics::ScopedSaveState clipState (g);
+        g.reduceClipRegion (plot.toNearestInt());
+
+        // 1. Pre-EQ trace (thin muted outline in the background)
+        if (! preSpecPath.isEmpty())
+        {
+            g.setColour (MaplePalette::textMuted.withAlpha (0.42f));
+            g.strokePath (preSpecPath, juce::PathStrokeType (1.0f));
+        }
+
+        // 2. Post-EQ trace (filled amber-to-crimson gradient in the foreground)
+        if (! postSpecPath.isEmpty())
+        {
+            juce::ColourGradient specGrad (
+                leftCol.withAlpha (0.20f), plot.getX(), plot.getY(),
+                MaplePalette::textMuted.withAlpha (0.04f), plot.getX(), plot.getBottom(),
+                false);
+            g.setGradientFill (specGrad);
+            g.fillPath (postSpecPath);
+
+            g.setColour (midCol.withAlpha (0.34f));
+            g.strokePath (postSpecPath, juce::PathStrokeType (1.0f));
+        }
+    }
 
     juce::Path eqPath;
     juce::Path fillPath;
