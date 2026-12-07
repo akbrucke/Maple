@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<PARAMETERS activePresetName="Practically A Dirt Pedal" activePresetDirty="0">
+  <PARAM id="drive2x" value="1.0"/>
+  <PARAM id="eqPos" value="0.0"/>
+  <PARAM id="highFreq" value="5290.0"/>
+  <PARAM id="highGain" value="2.100000381469727"/>
+  <PARAM id="inTrim" value="9.200000762939453"/>
+  <PARAM id="lowFreq" value="400.0"/>
+  <PARAM id="lowGain" value="-6.900000095367432"/>
+  <PARAM id="mix" value="35.79999923706055"/>
+  <PARAM id="outTrim" value="0.0"/>
+  <PARAM id="oversampling" value="1.0"/>
+  <PARAM id="stage1Drive" value="100.0"/>
+  <PARAM id="stage1On" value="1.0"/>
+  <PARAM id="stage1Type" value="7.0"/>
+  <PARAM id="stage2Drive" value="100.0"/>
+  <PARAM id="stage2On" value="1.0"/>
+  <PARAM id="stage2Type" value="4.0"/>
+  <PARAM id="stage3Drive" value="100.0"/>
+  <PARAM id="stage3On" value="1.0"/>
+  <PARAM id="stage3Type" value="2.0"/>
+</PARAMETERS>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<PARAMETERS>
+  <PARAM id="drive2x" value="1.0"/>
+  <PARAM id="eqPos" value="3.0"/>
+  <PARAM id="highFreq" value="5010.0"/>
+  <PARAM id="highGain" value="2.100000381469727"/>
+  <PARAM id="inTrim" value="5.600000381469727"/>
+  <PARAM id="lowFreq" value="49.0"/>
+  <PARAM id="lowGain" value="0.75"/>
+  <PARAM id="mix" value="30.70000076293945"/>
+  <PARAM id="outTrim" value="1.5"/>
+  <PARAM id="oversampling" value="1.0"/>
+  <PARAM id="stage1Drive" value="86.30000305175781"/>
+  <PARAM id="stage1On" value="1.0"/>
+  <PARAM id="stage1Type" value="1.0"/>
+  <PARAM id="stage2Drive" value="86.30000305175781"/>
+  <PARAM id="stage2On" value="1.0"/>
+  <PARAM id="stage2Type" value="2.0"/>
+  <PARAM id="stage3Drive" value="86.30000305175781"/>
+  <PARAM id="stage3On" value="1.0"/>
+  <PARAM id="stage3Type" value="7.0"/>
+</PARAMETERS>

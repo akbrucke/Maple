@@ -1,10 +1,15 @@
 #pragma once
 
 #include <juce_audio_processors/juce_audio_processors.h>
+#include <atomic>
+#include <functional>
 
-class PresetManager
+class PresetManager : private juce::AudioProcessorValueTreeState::Listener
 {
 public:
+    static inline const juce::Identifier presetNameProperty  { "activePresetName" };
+    static inline const juce::Identifier presetDirtyProperty { "activePresetDirty" };
+
     explicit PresetManager (juce::AudioProcessorValueTreeState& apvtsRef)
         : apvts (apvtsRef)
     {
@@ -13,6 +18,27 @@ public:
             dir.createDirectory();
 
         refreshPresetList();
+
+        for (auto* param : apvts.processor.getParameters())
+        {
+            if (auto* ranged = dynamic_cast<juce::RangedAudioParameter*> (param))
+                apvts.addParameterListener (ranged->getParameterID(), this);
+        }
+
+        if (! apvts.state.hasProperty (presetNameProperty))
+            apvts.state.setProperty (presetNameProperty, "Init / Custom", nullptr);
+
+        if (! apvts.state.hasProperty (presetDirtyProperty))
+            apvts.state.setProperty (presetDirtyProperty, false, nullptr);
+    }
+
+    ~PresetManager() override
+    {
+        for (auto* param : apvts.processor.getParameters())
+        {
+            if (auto* ranged = dynamic_cast<juce::RangedAudioParameter*> (param))
+                apvts.removeParameterListener (ranged->getParameterID(), this);
+        }
     }
 
     static juce::File getPresetDirectory()
@@ -39,14 +65,15 @@ public:
     }
 
     void refreshPresetList()
+{
+    presetFiles.clear();
+    auto dir = getPresetDirectory();
+    if (dir.exists())
     {
-        presetFiles.clear();
-        auto dir = getPresetDirectory();
-        for (const auto& file : dir.findChildFiles (juce::File::findFiles, false, "*.xml"))
-            presetFiles.add (file);
-
+        dir.findChildFiles (presetFiles, juce::File::findFiles, false, "*.xml");
         presetFiles.sort();
     }
+}
 
     int getNumPresets() const noexcept { return presetFiles.size(); }
 
@@ -57,36 +84,59 @@ public:
         return "Init / Custom";
     }
 
-    int getCurrentPresetIndex() const noexcept { return currentIndex; }
-
     juce::String getCurrentPresetName() const
     {
-        return (currentIndex >= 0) ? getPresetName (currentIndex) : currentName;
+        return apvts.state.getProperty (presetNameProperty, "Init / Custom").toString();
+    }
+
+    bool isCurrentPresetDirty() const
+    {
+        return static_cast<bool> (apvts.state.getProperty (presetDirtyProperty, false));
+    }
+
+    juce::String getDisplayTitle() const
+    {
+        const auto name = getCurrentPresetName();
+        return isCurrentPresetDirty() ? (name + " *") : name;
+    }
+
+    int getCurrentPresetIndex() const
+    {
+        const auto current = getCurrentPresetName();
+        for (int i = 0; i < presetFiles.size(); ++i)
+        {
+            if (presetFiles[i].getFileNameWithoutExtension() == current)
+                return i;
+        }
+        return -1;
     }
 
     void savePreset (const juce::String& name)
     {
-        const auto cleanName = juce::File::createLegalFileName (name.trim());
+        const auto rawName   = name.trim();
+        const auto cleanName = juce::File::createLegalFileName (rawName);
         if (cleanName.isEmpty())
             return;
+
+        auto dir = getPresetDirectory();
+        if (! dir.exists())
+            dir.createDirectory();
+
+        {
+            const ScopedLoadGuard guard (isApplyingPreset);
+            apvts.state.setProperty (presetNameProperty, rawName, nullptr);
+            apvts.state.setProperty (presetDirtyProperty, false, nullptr);
+        }
 
         auto state = apvts.copyState();
         if (auto xml = state.createXml())
         {
-            auto targetFile = getPresetDirectory().getChildFile (cleanName + ".xml");
+            auto targetFile = dir.getChildFile (cleanName + ".xml");
             xml->writeTo (targetFile);
             refreshPresetList();
-
-            for (int i = 0; i < presetFiles.size(); ++i)
-            {
-                if (presetFiles[i] == targetFile)
-                {
-                    currentIndex = i;
-                    currentName  = cleanName;
-                    break;
-                }
-            }
         }
+
+        notifyListeners();
     }
 
     void loadPreset (int index)
@@ -102,42 +152,98 @@ public:
         if (! loadedTree.isValid())
             return;
 
-        for (int i = 0; i < loadedTree.getNumChildren(); ++i)
-        {
-            auto child = loadedTree.getChild (i);
-            const auto paramId = child.getProperty ("id").toString();
-            if (paramId.isEmpty())
-                continue;
+        const juce::String resolvedName = presetFiles[index].getFileNameWithoutExtension();
 
-            if (auto* param = apvts.getParameter (paramId))
-            {
-                const float val = static_cast<float> (child.getProperty ("value", param->getDefaultValue()));
-                param->setValueNotifyingHost (param->convertTo0to1 (val));
-            }
+        {
+            const ScopedLoadGuard guard (isApplyingPreset);
+            loadedTree.setProperty (presetNameProperty, resolvedName, nullptr);
+            loadedTree.setProperty (presetDirtyProperty, false, nullptr);
+            apvts.replaceState (loadedTree);
         }
 
-        currentIndex = index;
-        currentName  = presetFiles[index].getFileNameWithoutExtension();
+        notifyListeners();
     }
 
     void loadNextPreset()
     {
         if (presetFiles.isEmpty())
             return;
-        loadPreset ((currentIndex + 1) % presetFiles.size());
+        const int idx = getCurrentPresetIndex();
+        loadPreset ((idx < 0) ? 0 : (idx + 1) % presetFiles.size());
     }
 
     void loadPreviousPreset()
     {
         if (presetFiles.isEmpty())
             return;
-        const int prev = (currentIndex <= 0) ? (presetFiles.size() - 1) : (currentIndex - 1);
+        const int idx = getCurrentPresetIndex();
+        const int prev = (idx <= 0) ? (presetFiles.size() - 1) : (idx - 1);
         loadPreset (prev);
     }
 
+    void restoreStateFromXml (const juce::XmlElement& xml)
+    {
+        if (! xml.hasTagName (apvts.state.getType()))
+            return;
+
+        auto restored = juce::ValueTree::fromXml (xml);
+        if (! restored.isValid())
+            return;
+
+        if (! restored.hasProperty (presetNameProperty))
+            restored.setProperty (presetNameProperty, "Init / Custom", nullptr);
+
+        if (! restored.hasProperty (presetDirtyProperty))
+            restored.setProperty (presetDirtyProperty, false, nullptr);
+
+        {
+            const ScopedLoadGuard guard (isApplyingPreset);
+            apvts.replaceState (restored);
+        }
+
+        notifyListeners();
+    }
+
+    std::function<void()> onPresetChanged;
+
 private:
+    struct ScopedLoadGuard
+    {
+        explicit ScopedLoadGuard (std::atomic<bool>& flagRef) : flag (flagRef)
+        {
+            flag.store (true, std::memory_order_seq_cst);
+        }
+        ~ScopedLoadGuard()
+        {
+            flag.store (false, std::memory_order_seq_cst);
+        }
+        std::atomic<bool>& flag;
+    };
+
+    void parameterChanged (const juce::String&, float) override
+    {
+        if (isApplyingPreset.load (std::memory_order_seq_cst))
+            return;
+
+        if (! isCurrentPresetDirty())
+        {
+            apvts.state.setProperty (presetDirtyProperty, true, nullptr);
+            notifyListeners();
+        }
+    }
+
+    void notifyListeners()
+    {
+        if (onPresetChanged)
+        {
+            if (juce::MessageManager::getInstance()->isThisTheMessageThread())
+                onPresetChanged();
+            else
+                juce::MessageManager::callAsync ([safeFn = onPresetChanged]() { if (safeFn) safeFn(); });
+        }
+    }
+
     juce::AudioProcessorValueTreeState& apvts;
     juce::Array<juce::File> presetFiles;
-    int currentIndex = -1;
-    juce::String currentName { "Init / Custom" };
+    std::atomic<bool> isApplyingPreset { false };
 };

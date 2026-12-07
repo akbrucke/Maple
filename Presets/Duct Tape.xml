@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<PARAMETERS>
+<PARAMETERS activePresetName="Duct Tape" activePresetDirty="0">
   <PARAM id="drive2x" value="1.0"/>
   <PARAM id="eqPos" value="2.0"/>
   <PARAM id="highFreq" value="8000.0"/>
@@ -17,4 +17,7 @@
   <PARAM id="stage2Type" value="0.0"/>
   <PARAM id="stage3Drive" value="85.59999847412109"/>
   <PARAM id="stage3Type" value="2.0"/>
+  <PARAM id="stage1On" value="0.0"/>
+  <PARAM id="stage2On" value="0.0"/>
+  <PARAM id="stage3On"/>
 </PARAMETERS>

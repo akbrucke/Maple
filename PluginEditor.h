@@ -91,6 +91,7 @@ public:
     MapleStageCard (juce::AudioProcessorValueTreeState& apvts,
                     int stageIndex,
                     const juce::String& title,
+                    const juce::String& enableParamID,
                     const juce::String& typeParamID,
                     const juce::String& driveParamID);
 
@@ -101,6 +102,8 @@ public:
 
 private:
     juce::String stageTitle;
+    juce::ToggleButton enableBtn { "ON" };
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> enableAttachment;
     juce::ComboBox typeSelector;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> typeAttachment;
 };
