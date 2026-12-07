@@ -27,7 +27,7 @@ The plugin features a phase-exact Mix control for dialing in more aggressive set
 
 ## Screenshots  
 
-<img width="942" height="600" alt="Maple v1 1 7" src="https://github.com/user-attachments/assets/d327b74c-ae4a-4eb6-a6cc-ec4706a7fab3" />  
+<img width="942" height="600" alt="Maple v1 2 0" src="https://github.com/user-attachments/assets/31dd6fb3-f2a4-439c-9031-637ecfc5722a" />  
 
 ## Installation
 Currently, Maple is released for Windows (VST3, CLAP) and Linux (CLAP.) Mac releases are coming soon. To grab the latest prebuilt release, head to the [releases page.](https://github.com/akbrucke/Maple/releases) Included with the release download is a thorough user manual and a collection of presets.
