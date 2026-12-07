@@ -1,11 +1,11 @@
 [Setup]
 AppName=Maple
-AppVersion=1.1.6
+AppVersion=1.2.0
 AppPublisher=Hanging Puppet Audio
 DefaultDirName={autopf64}\Hanging Puppet Audio\Maple
 DefaultGroupName=Hanging Puppet Audio\Maple
 OutputDir=..\installer_out
-OutputBaseFilename=Maple-1.1.6-Windows-Setup
+OutputBaseFilename=Maple-1.2.0-Windows-Setup
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 Compression=lzma2
